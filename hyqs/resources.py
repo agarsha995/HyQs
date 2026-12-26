@@ -118,12 +118,22 @@ class QPU(Resource):
     gate_time_2q_us: float = 0.3      # two-qubit gate duration, microseconds
     readout_time_us: float = 1.0      # measurement duration, microseconds
     shot_overhead_us: float = 100.0   # reset and control overhead per shot
+    job_overhead_s: float = 0.5       # fixed cost per job: loading the program, setup
 
     def __post_init__(self) -> None:
         super().__post_init__()
         self.kind = ResourceKind.QPU
         if self.num_qubits < 1:
             raise ValueError(f"{self.name}: a QPU needs at least one qubit")
+        for label, value in [
+            ("gate_time_1q_us", self.gate_time_1q_us),
+            ("gate_time_2q_us", self.gate_time_2q_us),
+            ("readout_time_us", self.readout_time_us),
+            ("shot_overhead_us", self.shot_overhead_us),
+            ("job_overhead_s", self.job_overhead_s),
+        ]:
+            if value < 0:
+                raise ValueError(f"{self.name}: {label} must be non-negative")
         for label, value in [
             ("single_qubit_error", self.single_qubit_error),
             ("two_qubit_error", self.two_qubit_error),
