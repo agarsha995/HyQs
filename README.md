@@ -4,7 +4,7 @@ HyQS is a simulation framework for scheduling workloads on hybrid systems that c
 
 HyQS extends ideas from my master's thesis, **AEES (Adaptive Error-aware Energy-efficient Scheduler)**, which schedules jobs on heterogeneous CPU/GPU HPC systems. HyQS adds quantum resources and hybrid quantum-classical workflows to that model.
 
-> **Status:** Work in progress. Features marked ✅ are implemented, 🔄 are in progress, and ⏳ are planned. The first finished part is the multi-QPU experiment below.
+
 
 ---
 
