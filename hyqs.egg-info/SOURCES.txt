@@ -1,6 +1,7 @@
 README.md
 pyproject.toml
 hyqs/__init__.py
+hyqs/config.py
 hyqs/jobs.py
 hyqs/resources.py
 hyqs.egg-info/PKG-INFO
@@ -10,6 +11,9 @@ hyqs.egg-info/requires.txt
 hyqs.egg-info/top_level.txt
 hyqs/models/__init__.py
 hyqs/models/fidelity.py
+hyqs_stepB_files/hyqs/config.py
+hyqs_stepB_files/tests/test_config.py
+tests/test_config.py
 tests/test_fidelity.py
 tests/test_jobs.py
 tests/test_resources.py

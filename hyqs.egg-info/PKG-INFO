@@ -6,6 +6,7 @@ Author: Agarsha Merin John Thettayil
 License: MIT
 Requires-Python: >=3.10
 Description-Content-Type: text/markdown
+Requires-Dist: pyyaml>=6
 Provides-Extra: dev
 Requires-Dist: pytest>=7; extra == "dev"
 
@@ -15,7 +16,6 @@ HyQS is a simulation framework for scheduling workloads on hybrid systems that c
 
 HyQS extends ideas from my master's thesis, **AEES (Adaptive Error-aware Energy-efficient Scheduler)**, which schedules jobs on heterogeneous CPU/GPU HPC systems. HyQS adds quantum resources and hybrid quantum-classical workflows to that model.
 
-> **Status:** Work in progress. Features marked ✅ are implemented, 🔄 are in progress, and ⏳ are planned.
 
 ---
 

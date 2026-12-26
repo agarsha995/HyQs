@@ -1,0 +1,56 @@
+# Three invented QPUs for the multi-QPU scheduling experiment.
+#
+# The sizes (20, 26, 27 qubits) follow the setup in Fulginiti et al.,
+# arXiv:2609.09980 (QExa20 plus a 53-qubit device split into 26 + 27).
+# All other values are invented, but in a realistic range for current
+# superconducting devices. They are NOT calibration data of real machines.
+#
+# The devices are designed so that no single one is best for every circuit:
+#   precise_20   lowest gate errors, but only 20 qubits and slow
+#   fast_26      fastest, but the noisiest
+#   balanced_27  most qubits and the best readout, medium gate errors
+#
+# Units: power in watts, error rates as probabilities (0.01 = 1%),
+# times in microseconds.
+
+name: three_qpus
+
+resources:
+  - kind: qpu
+    name: precise_20
+    num_qubits: 20
+    single_qubit_error: 0.0005
+    two_qubit_error: 0.005
+    readout_error: 0.015
+    gate_time_1q_us: 0.08
+    gate_time_2q_us: 0.5
+    readout_time_us: 2.0
+    shot_overhead_us: 200.0
+    power_idle_w: 20000
+    power_busy_w: 25000
+
+  - kind: qpu
+    name: fast_26
+    num_qubits: 26
+    single_qubit_error: 0.001
+    two_qubit_error: 0.012
+    readout_error: 0.03
+    gate_time_1q_us: 0.02
+    gate_time_2q_us: 0.1
+    readout_time_us: 0.5
+    shot_overhead_us: 50.0
+    power_idle_w: 20000
+    power_busy_w: 25000
+
+  - kind: qpu
+    name: balanced_27
+    num_qubits: 27
+    single_qubit_error: 0.0008
+    two_qubit_error: 0.008
+    readout_error: 0.01
+    gate_time_1q_us: 0.05
+    gate_time_2q_us: 0.3
+    readout_time_us: 1.0
+    shot_overhead_us: 100.0
+    power_idle_w: 20000
+    power_busy_w: 25000
