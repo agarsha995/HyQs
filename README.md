@@ -87,7 +87,7 @@ HyQS models these effects and compares scheduling strategies under realistic wor
 | Job model: classical, quantum and hybrid (iterative quantum-classical) jobs | ✅ |
 | Synthetic quantum workload generator (circuit width, depth, shots; hybrid iterations planned) | 🔄 |
 | Classical workload from real HPC traces (e.g. HPC2N, as in AEES) | ⏳ |
-| Simulation engine (dispatch-on-arrival loop for QPUs done; full discrete-event engine for CPU/GPU planned) | 🔄 |
+| Discrete-event simulation engine (arrival and finish events, multi-node jobs; checked against the Experiment 1 simulator) | ✅ |
 | QPU runtime model (shots, circuit depth, gate times, setup overhead; calibration overhead planned) | 🔄 |
 | GPU simulator cost model (runtime and memory vs. qubit count) | ⏳ |
 | Fidelity estimate per execution target (product of gate and readout success rates, as in Eq. 1 of Fulginiti et al.) | ✅ |
@@ -179,7 +179,8 @@ hyqs/
 │   │   ├── qpu_first.py
 │   │   ├── simulator_first.py
 │   │   └── adaptive_hybrid.py
-│   ├── simulator.py            # Discrete-event engine
+│   ├── simulator.py            # Mini simulator for Experiment 1
+│   ├── engine.py               # Discrete-event engine
 │   └── metrics.py
 ├── experiments/
 │   └── run_experiment.py

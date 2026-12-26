@@ -21,12 +21,17 @@ from hyqs.resources import QPU
 class DispatchState:
     """What a policy may look at when it decides.
 
-    now:         current simulation time (the job's arrival time)
-    assigned:    number of jobs sent to each QPU so far, by QPU name
+    now:            current simulation time (the job's arrival time)
+    assigned:       number of jobs sent to each QPU so far, by QPU name
+    expected_free:  optional, by QPU name: when the QPU will have finished
+                    everything already queued on it. The event engine fills
+                    this in, because there a QPU's `free_at` only covers the
+                    job running right now. If missing, `free_at` is used.
     """
 
     now: float = 0.0
     assigned: dict[str, int] = field(default_factory=dict)
+    expected_free: dict[str, float] | None = None
 
     @property
     def total_assigned(self) -> int:
@@ -42,7 +47,10 @@ class DispatchState:
 
     def predicted_wait(self, qpu: QPU) -> float:
         """Seconds a job arriving now would wait before `qpu` is free."""
-        return max(0.0, qpu.free_at - self.now)
+        free = qpu.free_at
+        if self.expected_free is not None:
+            free = self.expected_free.get(qpu.name, free)
+        return max(0.0, free - self.now)
 
 
 class Policy(ABC):
