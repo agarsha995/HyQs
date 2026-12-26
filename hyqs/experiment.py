@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import csv
 import statistics
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -56,14 +57,21 @@ def run_grid(
     weights: list[float],
     time_scale: float = 5.0,
     progress: bool = False,
+    make_jobs: Callable[[float, int], list] | None = None,
 ) -> list[dict]:
-    """Simulate every (rate, seed, policy) combination. Returns one row per run."""
+    """Simulate every (rate, seed, policy) combination. Returns one row per run.
+
+    make_jobs(rate, seed): optional, builds the workload. By default the
+    random generator is used with `base_workload` at the given rate.
+    """
     names = [q.name for q in qpus]
     rows = []
+    if make_jobs is None:
+        def make_jobs(rate: float, seed: int) -> list:
+            return generate_quantum_jobs(replace(base_workload, arrival_rate=rate), seed=seed)
     for rate in rates:
-        workload = replace(base_workload, arrival_rate=rate)
         for seed in seeds:
-            jobs = generate_quantum_jobs(workload, seed=seed)
+            jobs = make_jobs(rate, seed)
             for family, w, policy in build_policies(names, weights, time_scale):
                 s = summarize(simulate(jobs, qpus, policy))
                 row = {"family": family, "w": w, "rate": rate, "seed": seed}

@@ -4,7 +4,7 @@ HyQS is a simulation framework for scheduling workloads on hybrid systems that c
 
 HyQS extends ideas from my master's thesis, **AEES (Adaptive Error-aware Energy-efficient Scheduler)**, which schedules jobs on heterogeneous CPU/GPU HPC systems. HyQS adds quantum resources and hybrid quantum-classical workflows to that model.
 
-
+> **Status:** Work in progress. Features marked ✅ are implemented, 🔄 are in progress, and ⏳ are planned. The first finished part is the multi-QPU experiment below.
 
 ---
 
@@ -51,15 +51,40 @@ Waiting time when both rules reach the same mean fidelity (averaged over workloa
 - The wait-aware rule also beats round-robin on both axes for a range of w (higher fidelity and less waiting).
 - Trade-off: the wait-aware rule balances by time, not by job count, so jobs are spread less evenly by count (higher load CV).
 
-**Limitations.** Devices and circuits are invented; fidelity and runtime come from simple formulas (no compilation, routing, decoherence, crosstalk or drift); one time scale (5 s) for the wait-aware rule; the paper did not optimise for waiting time, so this is an extension of its rule, not a comparison of their method.
+### Experiment 1b: the same comparison with real circuits (Qiskit)
+
+Random gate counts are replaced by standard benchmark circuits built with **Qiskit**: GHZ, QFT, QAOA (MaxCut on a ring), a VQE ansatz (`efficient_su2`) and random circuits, 4 to 26 qubits. Each circuit is **transpiled with Qiskit for every QPU** it fits on (native gates rz, sx, x, cz; the device's grid layout; optimisation level 2, as in the paper), so routing SWAPs are included in the gate counts, depth, fidelity and runtime. Circuits whose qubits interact only with neighbours (GHZ, QAOA on a ring, VQE) need no extra gates; QFT and random circuits need about 1.6 to 4.2 times more two-qubit gates after routing, and on the long, thin `fast_26` (2x13 grid) the most.
+
+![Fidelity vs. mean waiting time, Qiskit benchmark circuits](docs/figures/tradeoff_mean_wait_benchmark.png)
+
+| Rate | Fidelity | Paper rule: mean / 95% wait | Wait-aware: mean / 95% wait |
+|---|---|---|---|
+| 2.5 /s | 0.42 | 0.52 s / 2.28 s | **0.21 s / 0.84 s** |
+| 3.0 /s | 0.42 | 1.30 s / 5.15 s | **0.39 s / 1.28 s** |
+| 3.5 /s | 0.42 | 4.01 s / 17.42 s | **1.04 s / 2.72 s** |
+| 3.0 /s | 0.45 | 2.47 s / 9.56 s | **1.36 s / 3.95 s** |
+
+The pattern from Experiment 1 holds with transpiled circuits: at the same mean fidelity the wait-aware rule waits about 2 to 4 times less, in nearly every workload (full table in [`docs/results_matched_benchmark.md`](docs/results_matched_benchmark.md)). The curves again meet close to the maximum fidelity. Large QFT and random circuits reach almost zero fidelity on every device after routing, which is realistic for current hardware.
+
+**Limitations.** Devices are invented; fidelity and runtime come from simple formulas (Experiment 1b adds Qiskit transpilation and routing, but there is still no decoherence, crosstalk or drift); device-average error rates instead of per-qubit calibration; one time scale (5 s) for the wait-aware rule; the paper did not optimise for waiting time, so this is an extension of its rule, not a comparison of their method.
 
 **Reproduce.**
 
 ```bash
-pip install -e ".[dev,plot]"
+pip install -e ".[dev,plot,quantum]"
 python3 experiments/run_experiment.py     # about 3 s, writes results/
 python3 experiments/plot_results.py       # writes docs/figures/ and docs/results_matched.md
+
+# Experiment 1b, Qiskit benchmark circuits (about 10 s)
+python3 experiments/run_experiment.py --workload benchmark --output results_benchmark
+python3 experiments/plot_results.py --results results_benchmark --tag benchmark \
+    --targets 0.41 0.42 0.43 0.44 0.45 --note "5 workloads of 500 Qiskit benchmark circuits, transpiled per QPU"
+
+# Measure Qiskit Aer simulation times on this machine (used by the simulator model)
+python3 experiments/calibrate_simulator.py
 ```
+
+**Tools.** Python, NumPy, Qiskit (circuit library, transpiler), Qiskit Aer (statevector simulation timing), matplotlib, pytest.
 
 **Next ideas.** Treat fidelity as an imperfect prediction and correct it with recent errors (as AEES does for runtime); add idle-time decoherence using the runtime model; test other time scales and device mixes.
 
@@ -91,6 +116,7 @@ HyQS models these effects and compares scheduling strategies under realistic wor
 | QPU runtime model (shots, circuit depth, gate times, setup overhead; calibration overhead planned) | 🔄 |
 | GPU simulator cost model (runtime and memory vs. qubit count) | ⏳ |
 | Fidelity estimate per execution target (product of gate and readout success rates, as in Eq. 1 of Fulginiti et al.) | ✅ |
+| Qiskit integration: benchmark circuits (GHZ, QFT, QAOA, VQE, random), transpiling per QPU layout, Aer simulation timing | ✅ |
 | QPU calibration windows and error-rate drift | ⏳ |
 | Multi-QPU policies: round-robin, best fidelity, paper rule (Eq. 3), wait-aware rule | ✅ |
 | Baseline schedulers: FCFS, EASY backfilling, QPU-first, simulator-first | ⏳ |
@@ -196,7 +222,7 @@ hyqs/
 
 - Python 3.10+
 - NumPy, pandas, PyYAML, matplotlib
-- Optional: Qiskit (to generate realistic benchmark circuits and validate the simulator cost model)
+- Optional: Qiskit and Qiskit Aer (benchmark circuits, transpiling per QPU, simulator timing): `pip install -e ".[quantum]"`
 
 ### Install
 

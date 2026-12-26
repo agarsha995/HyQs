@@ -64,7 +64,7 @@ class QueueDispatch:
         self.queues[qpu.name].append(job)
         self.state.assigned[qpu.name] += 1
         start = max(engine.now, self.state.expected_free[qpu.name])
-        self.state.expected_free[qpu.name] = start + estimate_qpu_runtime(job.circuit, qpu)
+        self.state.expected_free[qpu.name] = start + estimate_qpu_runtime(job.circuit_for(qpu.name), qpu)
 
     def on_finish(self, job: Job, engine) -> None:
         pass

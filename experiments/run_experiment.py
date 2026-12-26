@@ -8,6 +8,10 @@ Smaller, quicker run:
 
     python3 experiments/run_experiment.py --jobs 200 --seeds 3 --rates 3.0
 
+With real benchmark circuits built and transpiled by Qiskit (needs qiskit):
+
+    python3 experiments/run_experiment.py --workload benchmark --output results_benchmark
+
 Outputs (in --output, default results/):
     raw.csv        one row per (rate, seed, policy)
     summary.csv    averaged over seeds: mean and std per (policy, w, rate)
@@ -44,6 +48,8 @@ def parse_args() -> argparse.Namespace:
                         "trade-off changes fastest)")
     p.add_argument("--time-scale", type=float, default=5.0,
                    help="seconds of delay that weigh as much as fidelity 1.0 (wait-aware rule)")
+    p.add_argument("--workload", choices=["random", "benchmark"], default="random",
+                   help="random gate counts, or Qiskit benchmark circuits transpiled per QPU")
     p.add_argument("--output", default=str(ROOT / "results"))
     return p.parse_args()
 
@@ -59,9 +65,19 @@ def main() -> None:
     print(f"{len(args.rates)} rates x {len(seeds)} seeds x {n_policies} policies "
           f"= {len(args.rates) * len(seeds) * n_policies} simulations of {args.jobs} jobs")
 
+    make_jobs = None
+    if args.workload == "benchmark":
+        from hyqs.quantum.benchmarks import (BenchmarkWorkloadConfig, CompileCache,
+                                             generate_benchmark_jobs)
+        cache = CompileCache(qpus)  # each circuit is transpiled once per QPU and reused
+
+        def make_jobs(rate: float, seed: int) -> list:
+            config = BenchmarkWorkloadConfig(num_jobs=args.jobs, arrival_rate=rate)
+            return generate_benchmark_jobs(config, qpus, seed=seed, cache=cache)
+
     start = time.perf_counter()
     rows = run_grid(qpus, workload, args.rates, seeds, args.weights,
-                    time_scale=args.time_scale, progress=True)
+                    time_scale=args.time_scale, progress=True, make_jobs=make_jobs)
     summary = aggregate(rows)
 
     out = Path(args.output)

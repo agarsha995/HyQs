@@ -6,3 +6,5 @@ hyqs_stepE_files
 hyqs_stepF_files
 hyqs_stepG_files
 hyqs_stepH_files
+hyqs_stepI_files
+hyqs_stepQ_files

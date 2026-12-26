@@ -12,6 +12,9 @@
 #
 # Units: power in watts, error rates as probabilities (0.01 = 1%),
 # gate and shot times in microseconds, job_overhead_s in seconds.
+# coupling: which qubits are connected (used only when circuits are
+# transpiled with Qiskit; Experiment 1 does not use it). fast_26 is a long
+# thin 2x13 grid, so distant qubits need more SWAPs there.
 
 name: three_qpus
 
@@ -19,6 +22,7 @@ resources:
   - kind: qpu
     name: precise_20
     num_qubits: 20
+    coupling: grid:4x5
     single_qubit_error: 0.0005
     two_qubit_error: 0.005
     readout_error: 0.015
@@ -33,6 +37,7 @@ resources:
   - kind: qpu
     name: fast_26
     num_qubits: 26
+    coupling: grid:2x13
     single_qubit_error: 0.001
     two_qubit_error: 0.012
     readout_error: 0.03
@@ -47,6 +52,7 @@ resources:
   - kind: qpu
     name: balanced_27
     num_qubits: 27
+    coupling: grid:3x9
     single_qubit_error: 0.0008
     two_qubit_error: 0.008
     readout_error: 0.01

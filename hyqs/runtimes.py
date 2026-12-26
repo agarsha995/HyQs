@@ -23,7 +23,7 @@ def default_runtime(job: Job, resources: list[Resource]) -> float:
         qpu = resources[0]
         if not isinstance(qpu, QPU) or len(resources) != 1:
             raise ValueError(f"quantum job {job.job_id} must run on exactly one QPU")
-        return estimate_qpu_runtime(job.circuit, qpu)
+        return estimate_qpu_runtime(job.circuit_for(qpu.name), qpu)
     if isinstance(job, ClassicalJob):
         return job.runtime
     raise TypeError(f"no runtime model for {type(job).__name__}")
@@ -31,5 +31,5 @@ def default_runtime(job: Job, resources: list[Resource]) -> float:
 
 def default_fidelity(job: Job, resources: list[Resource]) -> float | None:
     if isinstance(job, QuantumJob) and isinstance(resources[0], QPU):
-        return estimate_fidelity(job.circuit, resources[0])
+        return estimate_fidelity(job.circuit_for(resources[0].name), resources[0])
     return None

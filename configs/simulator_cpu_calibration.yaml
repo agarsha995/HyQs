@@ -1,0 +1,78 @@
+model: time_s = c0 + c1 * num_gates * 2**num_qubits
+c0_s: 0.0023767082633234906
+c1_s: 2.7934124576316247e-10
+method: qiskit-aer statevector, 1 shot, fastest of repeats
+machine:
+  platform: Linux-7.0.0-48-generic-x86_64-with-glibc2.43
+  processor: x86_64
+  cpu_count: 16
+  threads: all
+versions:
+  qiskit: 2.6.3
+  qiskit_aer: 0.18.4
+  python: 3.13.11
+date: '2026-12-26'
+points:
+- num_qubits: 4
+  num_gates: 200
+  seconds: 0.002009089002967812
+- num_qubits: 5
+  num_gates: 200
+  seconds: 0.002034877998084994
+- num_qubits: 6
+  num_gates: 200
+  seconds: 0.002049214999715332
+- num_qubits: 7
+  num_gates: 200
+  seconds: 0.0021015130005253013
+- num_qubits: 8
+  num_gates: 200
+  seconds: 0.002154041998437606
+- num_qubits: 9
+  num_gates: 200
+  seconds: 0.0022274599978118204
+- num_qubits: 10
+  num_gates: 200
+  seconds: 0.0024732439997023903
+- num_qubits: 11
+  num_gates: 200
+  seconds: 0.002922731997387018
+- num_qubits: 12
+  num_gates: 200
+  seconds: 0.003794716998527292
+- num_qubits: 13
+  num_gates: 200
+  seconds: 0.005489753999427194
+- num_qubits: 14
+  num_gates: 200
+  seconds: 0.008996235999802593
+- num_qubits: 15
+  num_gates: 200
+  seconds: 0.007005853000009665
+- num_qubits: 16
+  num_gates: 200
+  seconds: 0.008994953997898847
+- num_qubits: 17
+  num_gates: 200
+  seconds: 0.011999399997876026
+- num_qubits: 18
+  num_gates: 200
+  seconds: 0.017997022001509322
+- num_qubits: 19
+  num_gates: 200
+  seconds: 0.02998834599929978
+- num_qubits: 20
+  num_gates: 200
+  seconds: 0.051423040000372566
+- num_qubits: 21
+  num_gates: 200
+  seconds: 0.11367798900027992
+- num_qubits: 22
+  num_gates: 200
+  seconds: 0.21226812199893175
+- num_qubits: 23
+  num_gates: 200
+  seconds: 0.41998927900203853
+- num_qubits: 24
+  num_gates: 200
+  seconds: 0.9986660619979375

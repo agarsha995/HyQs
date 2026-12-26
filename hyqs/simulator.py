@@ -92,7 +92,7 @@ def simulate(jobs: list[QuantumJob], qpus: list[QPU], policy: Policy) -> Simulat
             raise RuntimeError(f"policy {policy.name} chose {qpu.name}, which cannot run job {job.job_id}")
 
         start = max(job.submit_time, qpu.free_at)
-        runtime = estimate_qpu_runtime(job.circuit, qpu)
+        runtime = estimate_qpu_runtime(job.circuit_for(qpu.name), qpu)
         end = qpu.allocate(start, runtime)
         job.start(start, [qpu.name])
         job.finish(end)
@@ -105,7 +105,7 @@ def simulate(jobs: list[QuantumJob], qpus: list[QPU], policy: Policy) -> Simulat
             submit_time=job.submit_time,
             start_time=start,
             end_time=end,
-            fidelity=estimate_fidelity(job.circuit, qpu),
+            fidelity=estimate_fidelity(job.circuit_for(qpu.name), qpu),
         ))
 
     return SimulationResult(policy=policy.name, records=records, qpus=qpus)

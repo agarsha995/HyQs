@@ -119,6 +119,7 @@ class QPU(Resource):
     readout_time_us: float = 1.0      # measurement duration, microseconds
     shot_overhead_us: float = 100.0   # reset and control overhead per shot
     job_overhead_s: float = 0.5       # fixed cost per job: loading the program, setup
+    coupling: str = "full"            # qubit connectivity: "full", "line" or "grid:RxC"
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -134,6 +135,7 @@ class QPU(Resource):
         ]:
             if value < 0:
                 raise ValueError(f"{self.name}: {label} must be non-negative")
+        self.grid_shape()  # validates `coupling`
         for label, value in [
             ("single_qubit_error", self.single_qubit_error),
             ("two_qubit_error", self.two_qubit_error),
@@ -141,6 +143,20 @@ class QPU(Resource):
         ]:
             if not 0.0 <= value < 1.0:
                 raise ValueError(f"{self.name}: {label} must be in [0, 1)")
+
+    def grid_shape(self) -> tuple[int, int] | None:
+        """(rows, cols) for a "grid:RxC" coupling, None for "full" or "line"."""
+        if self.coupling in ("full", "line"):
+            return None
+        if self.coupling.startswith("grid:"):
+            try:
+                rows, cols = (int(x) for x in self.coupling[5:].lower().split("x"))
+            except ValueError:
+                raise ValueError(f"{self.name}: bad grid coupling {self.coupling!r}, use e.g. 'grid:4x5'")
+            if rows < 1 or cols < 1 or rows * cols != self.num_qubits:
+                raise ValueError(f"{self.name}: grid {rows}x{cols} does not match {self.num_qubits} qubits")
+            return rows, cols
+        raise ValueError(f"{self.name}: unknown coupling {self.coupling!r}")
 
     def can_run(self, num_qubits: int) -> bool:
         return num_qubits <= self.num_qubits

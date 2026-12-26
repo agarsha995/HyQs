@@ -6,3 +6,7 @@ pytest>=7
 
 [plot]
 matplotlib>=3.7
+
+[quantum]
+qiskit>=2.0
+qiskit-aer>=0.17

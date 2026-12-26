@@ -75,7 +75,8 @@ def style_axes(ax) -> None:
     ax.tick_params(colors=TEXT, labelsize=9)
 
 
-def tradeoff_figure(summary: list[dict], metric: str, xlabel: str, path: Path) -> None:
+def tradeoff_figure(summary: list[dict], metric: str, xlabel: str, path: Path,
+                    note: str = "5 random workloads of 500 circuits") -> None:
     rates = sorted({r["rate"] for r in summary}, key=float)
     fig, axes = plt.subplots(1, len(rates), figsize=(4.2 * len(rates), 4.2), sharey=True)
     axes = np.atleast_1d(axes)
@@ -107,7 +108,7 @@ def tradeoff_figure(summary: list[dict], metric: str, xlabel: str, path: Path) -
     fig.legend(handles, labels, loc="upper center", ncol=2, frameon=False, fontsize=9.5,
                bbox_to_anchor=(0.5, 1.02))
     fig.text(0.5, -0.02,
-             "Each marker is one weight w (0 to 1), averaged over 5 random workloads of 500 circuits. "
+             f"Each marker is one weight w (0 to 1), averaged over {note}. "
              "Simulated with invented devices.",
              ha="center", fontsize=8, color="#666666")
     fig.tight_layout(rect=(0, 0, 1, 0.94))
@@ -182,21 +183,25 @@ def main() -> None:
     p.add_argument("--results", default=str(ROOT / "results"))
     p.add_argument("--docs", default=str(ROOT / "docs"))
     p.add_argument("--targets", type=float, nargs="+", default=[0.36, 0.37, 0.38, 0.39, 0.40])
+    p.add_argument("--tag", default="", help="suffix for output names, e.g. 'benchmark'")
+    p.add_argument("--note", default="5 random workloads of 500 circuits",
+                   help="workload description for the figure footnote")
     args = p.parse_args()
 
     results, docs = Path(args.results), Path(args.docs)
     summary = read_csv(results / "summary.csv")
     raw = read_csv(results / "raw.csv")
 
+    tag = f"_{args.tag}" if args.tag else ""
     tradeoff_figure(summary, "mean_wait", "Mean waiting time (s, log scale)",
-                    docs / "figures" / "tradeoff_mean_wait.png")
+                    docs / "figures" / f"tradeoff_mean_wait{tag}.png", args.note)
     tradeoff_figure(summary, "p95_wait", "95th-percentile waiting time (s, log scale)",
-                    docs / "figures" / "tradeoff_p95_wait.png")
+                    docs / "figures" / f"tradeoff_p95_wait{tag}.png", args.note)
     table = matched_table(raw, args.targets)
-    write_table(table, docs / "results_matched.md")
+    write_table(table, docs / f"results_matched{tag}.md")
 
     print(f"figures written to {docs / 'figures'}/")
-    print(f"table written to {docs / 'results_matched.md'}")
+    print(f"table written to {docs / f'results_matched{tag}.md'}")
 
 
 if __name__ == "__main__":

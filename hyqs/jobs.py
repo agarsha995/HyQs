@@ -130,12 +130,21 @@ class ClassicalJob(Job):
 @dataclass
 class QuantumJob(Job):
     circuit: CircuitSpec | None = None
+    # Optional: the circuit after compiling (transpiling) it for each QPU,
+    # by QPU name. Routing adds SWAPs, so gate counts and depth differ per
+    # device. If a device is missing here, the logical `circuit` is used.
+    compiled: dict[str, CircuitSpec] = field(default_factory=dict)
+    family: str = "random"   # e.g. "qft", "ghz"; for reporting only
 
     def __post_init__(self) -> None:
         super().__post_init__()
         self.job_type = JobType.QUANTUM
         if self.circuit is None:
             raise ValueError("a quantum job needs a circuit")
+
+    def circuit_for(self, qpu_name: str) -> CircuitSpec:
+        """The circuit as it would run on `qpu_name` (compiled if available)."""
+        return self.compiled.get(qpu_name, self.circuit)
 
 
 @dataclass

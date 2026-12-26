@@ -48,7 +48,7 @@ class BestFidelity(Policy):
     name = "best_fidelity"
 
     def choose(self, job: QuantumJob, qpus: list[QPU], state: DispatchState) -> QPU:
-        return max(qpus, key=lambda q: estimate_fidelity(job.circuit, q))
+        return max(qpus, key=lambda q: estimate_fidelity(job.circuit_for(q.name), q))
 
 
 class PaperWeighted(Policy):
@@ -57,7 +57,7 @@ class PaperWeighted(Policy):
         self.name = f"paper_w{self.w:.2f}"
 
     def score(self, job: QuantumJob, qpu: QPU, state: DispatchState) -> float:
-        fidelity = estimate_fidelity(job.circuit, qpu)
+        fidelity = estimate_fidelity(job.circuit_for(qpu.name), qpu)
         return self.w * fidelity - (1.0 - self.w) * state.load_share(qpu.name)
 
     def choose(self, job: QuantumJob, qpus: list[QPU], state: DispatchState) -> QPU:
@@ -74,10 +74,10 @@ class WaitAware(Policy):
 
     def delay(self, job: QuantumJob, qpu: QPU, state: DispatchState) -> float:
         """Seconds from now until the job would finish on `qpu`."""
-        return state.predicted_wait(qpu) + estimate_qpu_runtime(job.circuit, qpu)
+        return state.predicted_wait(qpu) + estimate_qpu_runtime(job.circuit_for(qpu.name), qpu)
 
     def score(self, job: QuantumJob, qpu: QPU, state: DispatchState) -> float:
-        fidelity = estimate_fidelity(job.circuit, qpu)
+        fidelity = estimate_fidelity(job.circuit_for(qpu.name), qpu)
         delay = self.delay(job, qpu, state)
         return self.w * fidelity - (1.0 - self.w) * delay / self.time_scale
 
