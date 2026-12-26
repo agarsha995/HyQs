@@ -1,4 +1,8 @@
 pyyaml>=6
+numpy>=1.24
 
 [dev]
 pytest>=7
+
+[plot]
+matplotlib>=3.7

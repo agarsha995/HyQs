@@ -7,8 +7,11 @@ License: MIT
 Requires-Python: >=3.10
 Description-Content-Type: text/markdown
 Requires-Dist: pyyaml>=6
+Requires-Dist: numpy>=1.24
 Provides-Extra: dev
 Requires-Dist: pytest>=7; extra == "dev"
+Provides-Extra: plot
+Requires-Dist: matplotlib>=3.7; extra == "plot"
 
 # HyQS: Hybrid HPC-Quantum Scheduler
 
@@ -16,6 +19,64 @@ HyQS is a simulation framework for scheduling workloads on hybrid systems that c
 
 HyQS extends ideas from my master's thesis, **AEES (Adaptive Error-aware Energy-efficient Scheduler)**, which schedules jobs on heterogeneous CPU/GPU HPC systems. HyQS adds quantum resources and hybrid quantum-classical workflows to that model.
 
+> **Status:** Work in progress. Features marked ✅ are implemented, 🔄 are in progress, and ⏳ are planned. The first finished part is the multi-QPU experiment below.
+
+---
+
+## Experiment 1: Fidelity vs. waiting time on several QPUs
+
+**Question.** When a centre has several QPUs, which one should each circuit go to? Fulginiti et al. ([arXiv:2609.09980](https://arxiv.org/abs/2609.09980)) score each device by predicted fidelity minus its share of the jobs assigned so far (their Eq. 3). Job share counts jobs but ignores how long they take and how long the queue already is. This experiment asks: **what happens if the load term is replaced by the predicted delay (waiting time + runtime) on each device?**
+
+**Setup.**
+- Three invented QPUs with 20, 26 and 27 qubits (sizes follow the paper's setup; error rates and speeds are invented): `precise_20` (lowest gate errors, slowest), `fast_26` (fastest, noisiest), `balanced_27` (best readout). See [`configs/three_qpus.yaml`](configs/three_qpus.yaml).
+- 500 random circuits per workload (2 to 27 qubits, depth 5 to 100, 100 to 4000 shots), arriving as a Poisson process at 2.5, 3.0 and 3.5 circuits per second. 5 random workloads per rate.
+- Expected fidelity: product of gate and readout success rates (as in the paper's Eq. 1). Runtime: shots x (gate layers + readout + reset) + fixed setup per job.
+- Each QPU has a first-come-first-served queue; every circuit is placed greedily on arrival.
+
+**Policies compared.**
+
+| Policy | Score per device (highest wins) |
+|---|---|
+| Round-robin | devices in turn |
+| Best fidelity | fidelity |
+| Paper rule | w x fidelity - (1 - w) x job share |
+| **Wait-aware rule (this project)** | w x fidelity - (1 - w) x (predicted wait + runtime) / 5 s |
+
+The paper rule here uses fidelity from our formula, so it corresponds to the paper's "GT-Weighted" variant, not to their neural-network predictor.
+
+**Results.**
+
+![Fidelity vs. mean waiting time](docs/figures/tradeoff_mean_wait.png)
+
+![Fidelity vs. 95th-percentile waiting time](docs/figures/tradeoff_p95_wait.png)
+
+Waiting time when both rules reach the same mean fidelity (averaged over workloads, full table in [`docs/results_matched.md`](docs/results_matched.md)):
+
+| Rate | Fidelity | Paper rule: mean / 95% wait | Wait-aware: mean / 95% wait |
+|---|---|---|---|
+| 2.5 /s | 0.37 | 0.46 s / 2.16 s | **0.18 s / 0.78 s** |
+| 3.0 /s | 0.37 | 1.28 s / 5.74 s | **0.43 s / 1.38 s** |
+| 3.5 /s | 0.36 | 2.45 s / 12.50 s | **0.67 s / 1.97 s** |
+| 3.0 /s | 0.40 | 5.53 s / 22.95 s | 3.73 s / 9.48 s |
+
+**Findings.**
+- Always choosing the best device gives the highest fidelity (0.42) but overloads it: the fastest device is never used, and the mean wait grows to 40-60 s.
+- At a mean fidelity of 0.36 to 0.37, the wait-aware rule mostly cuts the mean wait by about 2.5 to 3.5x and the 95th-percentile wait by about 3 to 6x compared with the paper rule. It waits less in nearly every individual workload.
+- The gain shrinks as fidelity rises: at 0.38 it is about 1.2 to 3x, and from about 0.39 at the highest arrival rate the mean waits of both rules are similar (the 95th-percentile wait stays lower). Near the maximum fidelity both rules send most circuits to the same device.
+- The wait-aware rule also beats round-robin on both axes for a range of w (higher fidelity and less waiting).
+- Trade-off: the wait-aware rule balances by time, not by job count, so jobs are spread less evenly by count (higher load CV).
+
+**Limitations.** Devices and circuits are invented; fidelity and runtime come from simple formulas (no compilation, routing, decoherence, crosstalk or drift); one time scale (5 s) for the wait-aware rule; the paper did not optimise for waiting time, so this is an extension of its rule, not a comparison of their method.
+
+**Reproduce.**
+
+```bash
+pip install -e ".[dev,plot]"
+python3 experiments/run_experiment.py     # about 3 s, writes results/
+python3 experiments/plot_results.py       # writes docs/figures/ and docs/results_matched.md
+```
+
+**Next ideas.** Treat fidelity as an imperfect prediction and correct it with recent errors (as AEES does for runtime); add idle-time decoherence using the runtime model; test other time scales and device mixes.
 
 ---
 
@@ -39,17 +100,18 @@ HyQS models these effects and compares scheduling strategies under realistic wor
 |---|---|
 | Resource model: CPU nodes, GPU nodes, QPU(s) with qubit count and error rates | ✅ |
 | Job model: classical, quantum and hybrid (iterative quantum-classical) jobs | ✅ |
-| Synthetic quantum workload generator (circuit width, depth, shots, iterations) | ⏳ |
+| Synthetic quantum workload generator (circuit width, depth, shots; hybrid iterations planned) | 🔄 |
 | Classical workload from real HPC traces (e.g. HPC2N, as in AEES) | ⏳ |
-| Discrete-event simulation engine | ⏳ |
-| QPU runtime model (shots, circuit depth, gate times, queue and calibration overhead) | ⏳ |
+| Simulation engine (dispatch-on-arrival loop for QPUs done; full discrete-event engine for CPU/GPU planned) | 🔄 |
+| QPU runtime model (shots, circuit depth, gate times, setup overhead; calibration overhead planned) | 🔄 |
 | GPU simulator cost model (runtime and memory vs. qubit count) | ⏳ |
 | Fidelity estimate per execution target (product of gate and readout success rates, as in Eq. 1 of Fulginiti et al.) | ✅ |
 | QPU calibration windows and error-rate drift | ⏳ |
+| Multi-QPU policies: round-robin, best fidelity, paper rule (Eq. 3), wait-aware rule | ✅ |
 | Baseline schedulers: FCFS, EASY backfilling, QPU-first, simulator-first | ⏳ |
 | Adaptive hybrid scheduler (QPU vs. GPU simulation decision, error- and energy-aware) | ⏳ |
 | Co-scheduling for hybrid jobs to reduce idle classical nodes | ⏳ |
-| Evaluation metrics and plots | ⏳ |
+| Evaluation metrics and plots | ✅ |
 
 ---
 
