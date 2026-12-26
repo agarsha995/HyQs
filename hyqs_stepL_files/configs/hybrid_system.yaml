@@ -1,0 +1,67 @@
+# Hybrid system for the QPU-vs-simulation experiments: the three invented
+# QPUs from three_qpus.yaml plus one GPU node that can simulate circuits.
+#
+# GPU node: 4 GPUs with 40 GB each (160 GB, enough for a 33-qubit
+# statevector). Its simulation speed is derived from the CPU calibration
+# measured with Qiskit Aer (configs/simulator_cpu_calibration.yaml) using two
+# ASSUMED values, see hyqs/models/simulation.py:
+#   sim_speedup     how much faster than the measured CPU per amplitude update
+#   sim_overhead_s  extra fixed cost per simulation job
+# Power: about 4 x 300 W GPUs plus the host.
+
+name: hybrid_system
+
+resources:
+  - kind: qpu
+    name: precise_20
+    num_qubits: 20
+    coupling: grid:4x5
+    single_qubit_error: 0.0005
+    two_qubit_error: 0.005
+    readout_error: 0.015
+    gate_time_1q_us: 0.08
+    gate_time_2q_us: 0.5
+    readout_time_us: 2.0
+    shot_overhead_us: 200.0
+    job_overhead_s: 0.5
+    power_idle_w: 20000
+    power_busy_w: 25000
+
+  - kind: qpu
+    name: fast_26
+    num_qubits: 26
+    coupling: grid:2x13
+    single_qubit_error: 0.001
+    two_qubit_error: 0.012
+    readout_error: 0.03
+    gate_time_1q_us: 0.02
+    gate_time_2q_us: 0.1
+    readout_time_us: 0.5
+    shot_overhead_us: 50.0
+    job_overhead_s: 0.5
+    power_idle_w: 20000
+    power_busy_w: 25000
+
+  - kind: qpu
+    name: balanced_27
+    num_qubits: 27
+    coupling: grid:3x9
+    single_qubit_error: 0.0008
+    two_qubit_error: 0.008
+    readout_error: 0.01
+    gate_time_1q_us: 0.05
+    gate_time_2q_us: 0.3
+    readout_time_us: 1.0
+    shot_overhead_us: 100.0
+    job_overhead_s: 0.5
+    power_idle_w: 20000
+    power_busy_w: 25000
+
+  - kind: gpu
+    name: gpu_node
+    gpus: 4
+    gpu_memory_gb: 40
+    sim_speedup: 20.0
+    sim_overhead_s: 0.05
+    power_idle_w: 300
+    power_busy_w: 1500

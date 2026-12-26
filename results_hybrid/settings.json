@@ -1,0 +1,32 @@
+{
+  "config": "/home/agarsha/Desktop/HYQS/configs/hybrid_system.yaml",
+  "calibration": "/home/agarsha/Desktop/HYQS/configs/simulator_cpu_calibration.yaml",
+  "jobs": 500,
+  "seeds": 5,
+  "rates": [
+    3.0,
+    4.0
+  ],
+  "speedups": [
+    10.0,
+    20.0,
+    50.0
+  ],
+  "weights": [
+    0.0,
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1.0
+  ],
+  "energy_weight": 1.0,
+  "max_qubits": 50,
+  "output": "/home/agarsha/Desktop/HYQS/results_hybrid",
+  "docs": "/home/agarsha/Desktop/HYQS/docs"
+}

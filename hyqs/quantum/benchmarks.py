@@ -103,6 +103,11 @@ class BenchmarkWorkloadConfig:
     families: tuple[str, ...] = FAMILIES
     sizes: tuple[int, ...] = (4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26)
     shots_choices: tuple[int, ...] = (100, 1000, 4000)
+    # Above `large_threshold` qubits only these (shallow) families are used,
+    # because deep circuits (QFT, random) have fidelity ~0 at that size on any
+    # QPU. Has no effect when no size is above the threshold.
+    large_threshold: int = 33
+    large_families: tuple[str, ...] = ("ghz", "vqe", "qaoa")
 
     def __post_init__(self) -> None:
         if self.num_jobs < 1 or self.arrival_rate <= 0:
@@ -112,6 +117,8 @@ class BenchmarkWorkloadConfig:
             raise ValueError(f"unknown families {sorted(unknown)}")
         if not self.sizes or min(self.sizes) < 2:
             raise ValueError("sizes must be at least 2")
+        if not set(self.large_families) <= set(FAMILIES) or not self.large_families:
+            raise ValueError("large_families must be a non-empty subset of FAMILIES")
 
 
 class CompileCache:
@@ -149,6 +156,13 @@ def generate_benchmark_jobs(config: BenchmarkWorkloadConfig, qpus: list[QPU], se
     families = rng.choice(config.families, size=config.num_jobs)
     chosen_sizes = rng.choice(sizes, size=config.num_jobs)
     shots = rng.choice(config.shots_choices, size=config.num_jobs)
+
+    # Large circuits: replace deep families by shallow ones. A separate random
+    # stream is used, so workloads without large circuits stay exactly as before.
+    large_rng = np.random.default_rng(seed + 1_000_003)
+    for i in range(config.num_jobs):
+        if chosen_sizes[i] > config.large_threshold and families[i] not in config.large_families:
+            families[i] = large_rng.choice(config.large_families)
 
     jobs = []
     for i in range(config.num_jobs):

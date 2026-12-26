@@ -82,6 +82,9 @@ class CPUNode(Resource):
 class GPUNode(Resource):
     gpus: int = 1
     gpu_memory_gb: float = 40.0  # memory per GPU
+    # Quantum circuit simulation on this node (see hyqs/models/simulation.py):
+    sim_speedup: float = 20.0    # ASSUMED speed-up per amplitude update vs. the measured CPU
+    sim_overhead_s: float = 0.05 # ASSUMED extra fixed cost per job (GPU setup, data transfer)
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -90,6 +93,8 @@ class GPUNode(Resource):
             raise ValueError(f"{self.name}: a GPU node needs at least one GPU")
         if self.gpu_memory_gb <= 0:
             raise ValueError(f"{self.name}: GPU memory must be positive")
+        if self.sim_speedup <= 0 or self.sim_overhead_s < 0:
+            raise ValueError(f"{self.name}: sim_speedup must be positive and sim_overhead_s non-negative")
 
     @property
     def total_memory_gb(self) -> float:

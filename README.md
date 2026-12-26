@@ -4,7 +4,7 @@ HyQS is a simulation framework for scheduling workloads on hybrid systems that c
 
 HyQS extends ideas from my master's thesis, **AEES (Adaptive Error-aware Energy-efficient Scheduler)**, which schedules jobs on heterogeneous CPU/GPU HPC systems. HyQS adds quantum resources and hybrid quantum-classical workflows to that model.
 
-> **Status:** Work in progress. Features marked ✅ are implemented, 🔄 are in progress, and ⏳ are planned. The first finished part is the multi-QPU experiment below.
+> **Status:** Work in progress. Features marked ✅ are implemented, 🔄 are in progress, and ⏳ are planned. Finished so far: Experiment 1 (scheduling across several QPUs) and Experiment 2 (QPU or GPU simulation).
 
 ---
 
@@ -90,6 +90,62 @@ python3 experiments/calibrate_simulator.py
 
 ---
 
+## Experiment 2: run on a QPU or simulate on a GPU?
+
+**Question.** Small circuits can be simulated exactly on classical hardware, often faster than a QPU can run them. Large circuits cannot: a statevector needs 16 x 2^n bytes, so a 4 x 40 GB GPU node stops at 33 qubits. Which circuits should go where when QPUs and a simulator share one system?
+
+**Simulator model (step L).** Simulation time = c0 + c1 x gates x 2^n. c0 and c1 were **measured with Qiskit Aer** on a 16-thread laptop (`experiments/calibrate_simulator.py`, see `docs/figures/aer_calibration.png`). No GPU was available, so the GPU node is modelled as the measured CPU with an **assumed** 10x, 20x or 50x speed-up and 0.05 s extra setup per job; every result is shown for all three. Shots add no time (all are sampled from one final state), and the simulator needs no routing.
+
+![GPU simulation vs. QPU runtime](docs/figures/sim_vs_qpu.png)
+
+Below about 25 qubits the simulation is 10 to 15 times faster than a QPU job and exact. Above that its time doubles with every qubit, and above 33 qubits it is impossible.
+
+**Setup.** QPUs with 20, 26 and 27 qubits (as in Experiment 1) plus an invented, noisier **54-qubit** QPU, and one GPU node ([`configs/hybrid_system.yaml`](configs/hybrid_system.yaml)). 500 Qiskit benchmark circuits per workload, 4 to 50 qubits, transpiled for every QPU; above 33 qubits only shallow families (GHZ, VQE, QAOA), because deep ones (QFT, random) reach fidelity ~0 at that size on any QPU. 3 and 4 circuits per second, 5 workloads each.
+
+**Policies.**
+
+| Policy | Rule |
+|---|---|
+| QPU-first | a QPU whenever one fits (the one that finishes first) |
+| Simulator-first | simulate whenever the circuit fits in GPU memory |
+| **Adaptive (this project)** | target with the highest w x fidelity - (1 - w) x (wait + runtime) / 5 s, with simulation counted as fidelity 1 (the Experiment 1 rule, extended to the GPU) |
+| Adaptive + energy | the same, minus 1.0 x extra energy / 10 kJ, where extra energy = (busy - idle power) x runtime |
+
+**Results.**
+
+![Fidelity vs. waiting time, QPU or GPU](docs/figures/hybrid_tradeoff.png)
+
+At 3 circuits per second with the 20x GPU (full table, all speed-ups and rates, in [`docs/results_hybrid.md`](docs/results_hybrid.md)):
+
+| Policy | Mean fidelity | Mean wait | 95% wait | Share simulated |
+|---|---|---|---|---|
+| QPU-first | 0.235 | 8.1 s | 31.8 s | 0% |
+| Simulator-first | 0.663 | 692 s | 2256 s | 62% |
+| Adaptive, w = 0.5 | 0.489 | **4.6 s** | **18.7 s** | 34% |
+| Adaptive + energy, w = 0.5 | **0.530** | 4.9 s | 18.9 s | 43% |
+
+![Where the adaptive rule sends circuits](docs/figures/hybrid_placement.png)
+
+**Findings.**
+- **Simulator-first gives the best fidelity but is unusable:** a few 28 to 33-qubit simulations take minutes and block the single GPU, so circuits wait 4 to 24 minutes on average, depending on the assumed GPU speed.
+- **The adaptive rule beats QPU-first on both axes:** 1.6 to 2.3 times the fidelity (0.39 to 0.53 instead of 0.24) with shorter waits, at both arrival rates and for every tested GPU speed-up (10x, 20x, 50x). A faster GPU shifts more work to simulation and raises fidelity, but the conclusion does not depend on the assumed value.
+- **Where circuits go:** small circuits are mostly simulated; around 30 qubits the rule moves to the QPUs because simulation becomes slow; above 33 qubits only the 54-qubit QPU is possible. Small circuits still go to QPUs when the GPU is busy with a larger simulation.
+- **A greedy choice can hurt overall:** at 3 circuits per second, a very high w (0.9) is worse than w = 0.5 on both fidelity and waiting. It sends mid-size circuits to the GPU for their exact result, which blocks the GPU for many small circuits that would also have been simulated. The rule decides one circuit at a time and cannot see this.
+- **The energy term helps, but mostly indirectly:** a QPU job adds about 5 to 7 kW, a GPU job about 1.2 kW, so the energy term pushes more small circuits to the GPU. That raised fidelity (0.53 vs. 0.49) at almost the same waiting time, which suggests the 5 s time scale under-values simulation for small circuits. Tuning it is future work.
+- At 4 circuits per second the 54-qubit QPU, the only device for circuits above 33 qubits, is close to saturated, so waits grow for every policy.
+
+**Limitations.** QPUs are invented and their fidelity is a simple estimate; the GPU speed is assumed (shown for three values); one GPU node; the rule is greedy, deciding one circuit at a time; the simulation fidelity of 1 counts an exact result as perfect, while a QPU result with fidelity 0.3 can still be useful for some algorithms.
+
+**Reproduce.**
+
+```bash
+python3 experiments/calibrate_simulator.py   # measure Aer on your machine (a few minutes)
+python3 experiments/sim_vs_qpu.py            # GPU vs. QPU runtime figure
+python3 experiments/run_hybrid.py            # Experiment 2, about 20 s
+```
+
+---
+
 ## Motivation
 
 Quantum computers are being integrated into HPC centres as accelerators, similar to GPUs. This creates new scheduling problems that classical batch schedulers like Slurm were not designed for:
@@ -114,13 +170,14 @@ HyQS models these effects and compares scheduling strategies under realistic wor
 | Classical workload from real HPC traces (e.g. HPC2N, as in AEES) | ⏳ |
 | Discrete-event simulation engine (arrival and finish events, multi-node jobs; checked against the Experiment 1 simulator) | ✅ |
 | QPU runtime model (shots, circuit depth, gate times, setup overhead; calibration overhead planned) | 🔄 |
-| GPU simulator cost model (runtime and memory vs. qubit count) | ⏳ |
+| GPU simulator cost model (runtime and memory vs. qubit count; CPU speed measured with Qiskit Aer, GPU speed-up assumed) | ✅ |
 | Fidelity estimate per execution target (product of gate and readout success rates, as in Eq. 1 of Fulginiti et al.) | ✅ |
 | Qiskit integration: benchmark circuits (GHZ, QFT, QAOA, VQE, random), transpiling per QPU layout, Aer simulation timing | ✅ |
 | QPU calibration windows and error-rate drift | ⏳ |
 | Multi-QPU policies: round-robin, best fidelity, paper rule (Eq. 3), wait-aware rule | ✅ |
-| Baseline schedulers: FCFS, EASY backfilling, QPU-first, simulator-first | ⏳ |
-| Adaptive hybrid scheduler (QPU vs. GPU simulation decision, error- and energy-aware) | ⏳ |
+| Hybrid baselines: QPU-first, simulator-first | ✅ |
+| Classical baseline schedulers: FCFS, EASY backfilling | ⏳ |
+| Adaptive hybrid scheduler (QPU vs. GPU simulation decision, fidelity-, wait- and energy-aware) | ✅ |
 | Co-scheduling for hybrid jobs to reduce idle classical nodes | ⏳ |
 | Evaluation metrics and plots | ✅ |
 
